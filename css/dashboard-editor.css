@@ -1,0 +1,437 @@
+/* ===================================================================== */
+/* Dashboard Editor - Edit Title, Logo, and Branding Styles */
+/* ===================================================================== */
+
+/* ============ Edit Buttons Styling ============ */
+
+.edit-logo-btn,
+.edit-title-btn {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--primary-color);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.2s ease;
+  z-index: 100;
+  font-size: 0.95rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.edit-logo-btn:hover,
+.edit-title-btn:hover {
+  background: var(--primary-hover);
+  transform: scale(1.15);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.edit-logo-btn:active,
+.edit-title-btn:active {
+  transform: scale(0.95);
+}
+
+/* Show on hover of parent */
+.corner-logo-box:hover .edit-logo-btn,
+#pageTitle:hover .edit-title-btn {
+  opacity: 1;
+}
+
+/* Position edit button on logo box */
+.corner-logo-box {
+  position: relative;
+}
+
+.edit-logo-btn {
+  bottom: -8px;
+  right: -8px;
+}
+
+/* Position edit button on title */
+#pageTitle {
+  position: relative;
+  display: inline-block;
+}
+
+.edit-title-btn {
+  top: -8px;
+  right: -32px;
+  margin-left: 8px;
+}
+
+/* ============ Modal Styling ============ */
+
+.modal-content {
+  background-color: var(--surface);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+.modal-header {
+  border-bottom-color: var(--border-color);
+  background-color: var(--code-block);
+}
+
+.modal-title {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.modal-body {
+  padding: 1.5rem;
+}
+
+.modal-footer {
+  border-top-color: var(--border-color);
+  background-color: var(--code-block);
+}
+
+/* ============ Editor Sections ============ */
+
+.editor-section {
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.editor-section.d-none {
+  display: none !important;
+}
+
+/* ============ Form Controls ============ */
+
+.form-control,
+.form-select {
+  background-color: var(--code-block);
+  border-color: var(--border-color);
+  color: var(--text-main);
+  transition: all 0.2s ease;
+}
+
+.form-control:focus,
+.form-select:focus {
+  background-color: var(--code-block);
+  border-color: var(--primary-color);
+  color: var(--text-main);
+  box-shadow: 0 0 0 0.2rem rgba(37, 99, 235, 0.15);
+}
+
+.form-control::placeholder {
+  color: var(--text-muted);
+}
+
+.form-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-main);
+  margin-bottom: 0.5rem;
+}
+
+/* ============ Color Presets ============ */
+
+.color-preset-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+
+.color-preset {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.color-preset:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.color-preset:focus,
+.color-preset:active {
+  border-color: white;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.3);
+  outline: none;
+}
+
+/* ============ Preview Sections ============ */
+
+.alert {
+  background-color: var(--code-block);
+  border-color: var(--border-color);
+  color: var(--text-main);
+  border-radius: 8px;
+}
+
+.alert-info {
+  background-color: rgba(59, 130, 246, 0.1);
+  border-color: var(--primary-color);
+  color: var(--text-main);
+}
+
+#titlePreview {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+#subtitlePreview {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-top: 0.5rem;
+  word-break: break-word;
+}
+
+/* ============ Modal Buttons ============ */
+
+.modal-footer .btn {
+  font-weight: 500;
+  padding: 0.5rem 1.25rem;
+}
+
+.btn-primary {
+  background-color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.btn-secondary {
+  background-color: var(--border-color);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+.btn-secondary:hover {
+  background-color: var(--code-block);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+.btn-danger {
+  background-color: #ef4444;
+  border-color: #ef4444;
+}
+
+.btn-danger:hover {
+  background-color: #dc2626;
+  border-color: #dc2626;
+}
+
+/* ============ Bootstrap Modal Backdrop ============ */
+
+.modal-backdrop {
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.modal.show .modal-dialog {
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ============ Notifications ============ */
+
+.alert-dismissible {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-weight: 500;
+}
+
+.alert .btn-close {
+  background-image: none;
+  font-size: 1.25rem;
+  color: currentColor;
+  opacity: 0.6;
+}
+
+.alert .btn-close:hover {
+  opacity: 1;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* ============ Responsive Design ============ */
+
+@media (max-width: 768px) {
+  .edit-logo-btn,
+  .edit-title-btn {
+    opacity: 1;
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
+  }
+
+  .edit-title-btn {
+    position: static;
+    margin-left: 8px;
+    display: inline-flex;
+  }
+
+  .color-preset-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .modal-dialog {
+    margin: 0.5rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .modal-body {
+    padding: 1rem;
+  }
+
+  .color-preset-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .form-control,
+  .form-select {
+    font-size: 16px; /* Prevent zoom on iOS */
+  }
+}
+
+/* ============ Dark Mode Enhancements ============ */
+
+:root.dark-theme .edit-logo-btn,
+:root.dark-theme .edit-title-btn {
+  background: var(--primary-color);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+:root.dark-theme .edit-logo-btn:hover,
+:root.dark-theme .edit-title-btn:hover {
+  background: var(--primary-hover);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+:root.dark-theme .modal-content {
+  background-color: var(--surface);
+  border-color: var(--border-color);
+}
+
+:root.dark-theme .modal-header {
+  background-color: var(--code-block);
+  border-bottom-color: var(--border-color);
+}
+
+:root.dark-theme .modal-footer {
+  background-color: var(--code-block);
+  border-top-color: var(--border-color);
+}
+
+:root.dark-theme .form-control,
+:root.dark-theme .form-select {
+  background-color: var(--code-block);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+:root.dark-theme .form-control:focus,
+:root.dark-theme .form-select:focus {
+  background-color: var(--code-block);
+  border-color: var(--primary-color);
+  color: var(--text-main);
+}
+
+:root.dark-theme .alert-info {
+  background-color: rgba(59, 130, 246, 0.1);
+  border-color: var(--primary-color);
+  color: var(--text-main);
+}
+
+/* ============ Compact Mode ============ */
+
+:root.compact-mode .edit-logo-btn,
+:root.compact-mode .edit-title-btn {
+  width: 28px;
+  height: 28px;
+  font-size: 0.8rem;
+}
+
+:root.compact-mode .modal-body {
+  padding: 1rem;
+}
+
+:root.compact-mode .form-label {
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+}
+
+:root.compact-mode .color-preset-grid {
+  gap: 6px;
+}
+
+/* ============ Accessibility ============ */
+
+.edit-logo-btn:focus,
+.edit-title-btn:focus,
+.btn:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+.form-control:focus,
+.form-select:focus {
+  outline: none;
+}
+
+/* Ensure buttons are keyboard accessible */
+.edit-logo-btn:focus-visible,
+.edit-title-btn:focus-visible {
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.3);
+}
+
+/* ============ Print Styles ============ */
+
+@media print {
+  .edit-logo-btn,
+  .edit-title-btn,
+  .customization-fab,
+  .modal {
+    display: none !important;
+  }
+}

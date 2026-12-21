@@ -1,0 +1,20 @@
+{
+  "name": "AI Data Analyst — วิเคราะห์ข้อมูลด้วย Gemini",
+  "short_name": "AI Analyst",
+  "description": "วิเคราะห์ข้อมูล CSV / Google Sheets สรุปประเด็นและสร้างกราฟอัตโนมัติด้วย Gemini AI ใช้งานออฟไลน์ได้ด้วยระบบคำนวณในเครื่อง",
+  "lang": "th",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f1f5f9",
+  "theme_color": "#2563eb",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

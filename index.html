@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>AI Data Analyst — วิเคราะห์ข้อมูล Google Sheets & CSV ด้วย Gemini API</title>
+  <meta name="description" content="วิเคราะห์ข้อมูล CSV / Google Sheets พร้อมสรุปประเด็นและสร้างกราฟอัตโนมัติด้วย Gemini AI ใช้งานออฟไลน์ได้ด้วยระบบคำนวณในเครื่อง">
+  <meta name="theme-color" content="#2563eb">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="AI Analyst">
+
+  <!-- Google Fonts: Prompt (แคชโดย Service Worker เพื่อใช้ออฟไลน์) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Libraries (เก็บไว้ในโปรเจกต์ ไม่ต้องโหลดจาก CDN) -->
+  <link href="vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="vendor/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="css/app.css" rel="stylesheet">
+
+  <!-- ✨ v1.3.0 Enhancements -->
+  <!-- Dark Mode & Theme -->
+  <link href="css/dark-mode.css" rel="stylesheet">
+
+  <!-- Dashboard Layout & Editor -->
+  <link href="css/dashboard-layout.css" rel="stylesheet">
+  <link href="css/dashboard-editor.css" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar()"></div>
+
+  <div class="app-shell">
+    <!-- ============================================================== -->
+    <!-- Sidebar Navigation -->
+    <!-- ============================================================== -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-icon"><i class="bi bi-bar-chart-line-fill"></i></div>
+        <div>
+          <div class="fw-bold text-dark lh-sm" style="font-size: 1rem;">AI Data Analyst</div>
+          <div class="text-muted" style="font-size: 0.72rem;">ระบบที่ 29 • Gemini API</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item-btn active" id="nav-dashboard" onclick="switchView('dashboard')">
+          <i class="bi bi-grid-1x2-fill"></i>
+          <span>วิเคราะห์ข้อมูล (AI Dashboard)</span>
+        </button>
+        <button class="nav-item-btn" id="nav-budget" onclick="switchView('budget')">
+          <i class="bi bi-bank2"></i>
+          <span>งบประมาณ & พัสดุ (ผู้บริหาร)</span>
+          <span class="badge bg-success-subtle text-success rounded-pill ms-auto">ใหม่</span>
+        </button>
+        <button class="nav-item-btn" id="nav-explorer" onclick="switchView('explorer')">
+          <i class="bi bi-table"></i>
+          <span>จัดการข้อมูล & นำเข้า</span>
+        </button>
+        <button class="nav-item-btn" id="nav-logs" onclick="switchView('logs')">
+          <i class="bi bi-clock-history"></i>
+          <span>ประวัติการวิเคราะห์</span>
+          <span class="badge bg-primary-subtle text-primary rounded-pill ms-auto" id="badgeLogCount">0</span>
+        </button>
+        <button class="nav-item-btn" id="nav-settings" onclick="switchView('settings')">
+          <i class="bi bi-sliders"></i>
+          <span>ตั้งค่า & เชื่อมต่อ</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="d-flex align-items-center justify-content-between mb-1">
+          <span>สถานะ AI Engine</span>
+          <span class="badge bg-success-subtle text-success rounded-pill" id="engineStatusBadge"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i>พร้อมใช้งาน</span>
+        </div>
+        <div class="text-truncate" id="sidebarModelLabel">Model: gemini-3-flash-preview</div>
+      </div>
+    </aside>
+
+    <!-- ============================================================== -->
+    <!-- Main Wrapper -->
+    <!-- ============================================================== -->
+    <div class="main-wrapper">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-light border d-lg-none" onclick="toggleMobileSidebar()" aria-label="เปิดเมนู">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h5 class="mb-0 fw-bold" id="pageTitle">วิเคราะห์ข้อมูล (AI Dashboard)</h5>
+            <div class="text-muted small d-none d-sm-block" id="pageSubtitle">วิเคราะห์ Google Sheets & CSV พร้อมสรุปประเด็นและสร้างกราฟอัตโนมัติ</div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 no-print">
+          <!-- Offline indicator (PWA) -->
+          <span id="offlineBadge" class="badge rounded-pill text-bg-dark d-none align-items-center gap-1 px-2 py-2" title="ไม่มีอินเทอร์เน็ต — ใช้ระบบคำนวณในเครื่องแทน Gemini">
+            <i class="bi bi-wifi-off"></i><span class="d-none d-sm-inline">ออฟไลน์</span>
+          </span>
+          <!-- Install App (PWA) — shown only when the browser offers installation -->
+          <button id="btnInstall" class="btn btn-success btn-sm rounded-pill px-3 d-none" onclick="installApp()" title="ติดตั้งเป็นแอปบนเครื่อง">
+            <i class="bi bi-download me-1"></i><span class="d-none d-sm-inline">ติดตั้งแอป</span>
+          </button>
+          <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="switchView('explorer')">
+            <i class="bi bi-cloud-upload me-1"></i><span class="d-none d-sm-inline">นำเข้าข้อมูล</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Content Area -->
+      <main class="content-area">
+
+        <!-- ============================================================ -->
+        <!-- VIEW 1: วิเคราะห์ข้อมูล (AI Dashboard) -->
+        <!-- ============================================================ -->
+        <section id="view-dashboard" class="spa-view">
+          <!-- Control Panel -->
+          <div class="modern-card p-4 mb-4 no-print">
+            <form onsubmit="handleAnalyzeSubmit(event)">
+              <div class="row g-3 align-items-end">
+                <div class="col-md-4">
+                  <label class="form-label small fw-semibold text-secondary">
+                    <i class="bi bi-database me-1 text-primary"></i>เลือกแหล่งข้อมูล (Dataset)
+                  </label>
+                  <select class="form-select rounded-3" id="datasetSelect" onchange="onDatasetChange()"></select>
+                </div>
+                <div class="col-md-5">
+                  <label class="form-label small fw-semibold text-secondary">
+                    <i class="bi bi-chat-square-text me-1 text-primary"></i>โจทย์หรือสิ่งที่ต้องการให้ AI วิเคราะห์
+                  </label>
+                  <input type="text" class="form-control rounded-3" id="goalInput" placeholder="เช่น สรุปยอดขายแยกตามสาขา วิเคราะห์แนวโน้ม และกำไรขั้นต้น">
+                </div>
+                <div class="col-md-3 d-grid">
+                  <button type="submit" class="btn btn-primary fw-medium rounded-3 py-2" id="btnAnalyze">
+                    <i class="bi bi-stars me-1"></i>เริ่มวิเคราะห์ข้อมูลและสร้างกราฟ
+                  </button>
+                </div>
+              </div>
+
+              <!-- Quick Goal Chips & Dataset Info -->
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3 pt-3 border-top">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                  <span class="small text-muted fw-medium">โจทย์แนะนำ:</span>
+                  <button type="button" class="goal-chip" onclick="setGoal('วิเคราะห์ภาพรวม เปรียบเทียบยอดรวมแต่ละหมวดหมู่/สาขา และหาจุดสูงสุด-ต่ำสุด')">
+                    <i class="bi bi-bar-chart me-1"></i>ภาพรวม & เปรียบเทียบ
+                  </button>
+                  <button type="button" class="goal-chip" onclick="setGoal('วิเคราะห์แนวโน้มการเติบโตตามช่วงเวลา และคาดการณ์ทิศทางในอนาคต')">
+                    <i class="bi bi-graph-up-arrow me-1"></i>วิเคราะห์แนวโน้ม
+                  </button>
+                  <button type="button" class="goal-chip" onclick="setGoal('วิเคราะห์ความคุ้มค่า ต้นทุน กำไร อัตรากำไรขั้นต้น และเสนอแนวทางเพิ่มประสิทธิภาพ')">
+                    <i class="bi bi-cash-coin me-1"></i>วิเคราะห์ต้นทุน-กำไร
+                  </button>
+                </div>
+                <div class="small text-muted" id="selectedDatasetMeta"></div>
+              </div>
+            </form>
+          </div>
+
+          <!-- Action Toolbar for Results -->
+          <div id="resultContainer" class="d-none">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 no-print">
+              <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary-subtle text-primary px-3 py-2 rounded-pill" id="resultSourceBadge">
+                  <i class="bi bi-stars me-1"></i>ผลวิเคราะห์
+                </span>
+                <span class="small text-muted" id="resultTimestamp"></span>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-secondary btn-sm rounded-3" onclick="copyMarkdownReport()">
+                  <i class="bi bi-clipboard-check me-1"></i>คัดลอกรายงาน (Markdown)
+                </button>
+                <button class="btn btn-outline-dark btn-sm rounded-3" onclick="window.print()">
+                  <i class="bi bi-printer me-1"></i>พิมพ์ / บันทึก PDF
+                </button>
+              </div>
+            </div>
+
+            <!-- 1. KPI Highlight Cards (4 Cards) -->
+            <div class="row g-3 mb-4" id="kpiGrid"></div>
+
+            <!-- 2. Interactive Charts (2 Cards) -->
+            <div class="row g-4 mb-4" id="chartsGrid"></div>
+
+            <!-- 3. Executive Summary -->
+            <div class="exec-banner mb-4">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-file-earmark-bar-graph-fill fs-4"></i>
+                <h5 class="mb-0 fw-bold">สรุปภาพรวมสำหรับผู้บริหาร (Executive Summary)</h5>
+              </div>
+              <p class="mb-0 opacity-95" id="execSummaryText" style="line-height: 1.75; font-size: 0.98rem;"></p>
+            </div>
+
+            <!-- 4. Key Insights & Recommendations -->
+            <div class="row g-4 mb-4">
+              <div class="col-lg-6">
+                <div class="modern-card h-100 p-4">
+                  <h6 class="fw-bold text-primary mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-lightbulb-fill fs-5"></i>ประเด็นสำคัญที่ค้นพบ (Key Insights)
+                  </h6>
+                  <div id="insightsContainer"></div>
+                </div>
+              </div>
+              <div class="col-lg-6">
+                <div class="modern-card h-100 p-4">
+                  <h6 class="fw-bold text-success mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-check-circle-fill fs-5"></i>ข้อเสนอแนะเชิงกลยุทธ์ (Recommendations)
+                  </h6>
+                  <div id="recommendationsContainer"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Ask Follow-up Question with Gemini AI -->
+            <div class="modern-card p-4 mb-4" id="followUpCard">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="fw-bold mb-0 d-flex align-items-center gap-2">
+                  <i class="bi bi-chat-dots-fill text-primary fs-5"></i>ถาม-ตอบเจาะลึกข้อมูลเพิ่มเติมกับ Gemini AI
+                </h6>
+                <span class="badge bg-light text-secondary border">อ้างอิงจากตารางที่เลือกอยู่</span>
+              </div>
+
+              <div id="qaHistoryBox" class="d-flex flex-column gap-2 mb-3" style="max-height: 280px; overflow-y: auto;">
+                <div class="text-muted small text-center py-2" id="qaEmptyHint">
+                  พิมพ์คำถามเจาะลึกเกี่ยวกับข้อมูลตารางนี้ เช่น "สาขาไหนมีอัตรากำไรสูงที่สุด?" หรือ "เดือนไหนมียอดขายโตที่สุด?"
+                </div>
+              </div>
+
+              <form onsubmit="handleFollowUpSubmit(event)" class="d-flex gap-2">
+                <input type="text" class="form-control rounded-pill px-3" id="followUpInput" placeholder="พิมพ์คำถามเพิ่มเติมเกี่ยวกับข้อมูลชุดนี้..." required>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 flex-shrink-0" id="btnFollowUp">
+                  <i class="bi bi-send-fill me-1"></i>ถาม AI
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 2: จัดการข้อมูล & นำเข้า (Data Explorer) -->
+        <!-- ============================================================ -->
+        <section id="view-explorer" class="spa-view d-none">
+          <div class="row g-4 mb-4">
+            <!-- Import Card -->
+            <div class="col-lg-12">
+              <div class="modern-card p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i>นำเข้าชุดข้อมูลใหม่</h6>
+
+                <ul class="nav nav-pills mb-3 gap-2" role="tablist">
+                  <li class="nav-item">
+                    <button class="nav-link active rounded-pill btn-sm px-3" data-bs-toggle="pill" data-bs-target="#imp-csv" type="button">
+                      <i class="bi bi-filetype-csv me-1"></i>อัปโหลดไฟล์ CSV
+                    </button>
+                  </li>
+                  <li class="nav-item">
+                    <button class="nav-link rounded-pill btn-sm px-3" data-bs-toggle="pill" data-bs-target="#imp-paste" type="button">
+                      <i class="bi bi-clipboard-data me-1"></i>วางข้อมูลจาก Google Sheets (TSV)
+                    </button>
+                  </li>
+                  <li class="nav-item">
+                    <button class="nav-link rounded-pill btn-sm px-3" data-bs-toggle="pill" data-bs-target="#imp-gsheet" type="button">
+                      <i class="bi bi-link-45deg me-1"></i>ดึงจาก Public Google Sheets URL
+                    </button>
+                  </li>
+                </ul>
+
+                <div class="tab-content">
+                  <!-- Tab 1: CSV Upload -->
+                  <div class="tab-pane fade show active" id="imp-csv">
+                    <div class="dropzone" id="csvDropzone" onclick="document.getElementById('csvFileInput').click()">
+                      <i class="bi bi-file-earmark-spreadsheet text-primary fs-1 mb-2 d-block"></i>
+                      <div class="fw-semibold">ลากไฟล์ CSV มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>
+                      <div class="small text-muted mt-1">รองรับภาษาไทย (UTF-8) และหัวตารางแถวแรกอัตโนมัติ</div>
+                      <input type="file" id="csvFileInput" accept=".csv,text/csv" class="d-none" onchange="handleCsvFileSelect(event)">
+                    </div>
+                  </div>
+
+                  <!-- Tab 2: Copy & Paste TSV -->
+                  <div class="tab-pane fade" id="imp-paste">
+                    <div class="row g-3">
+                      <div class="col-md-4">
+                        <label class="form-label small fw-medium">ตั้งชื่อชุดข้อมูล</label>
+                        <input type="text" class="form-control rounded-3" id="pasteDatasetName" placeholder="เช่น ยอดขายไตรมาส 2">
+                      </div>
+                      <div class="col-12">
+                        <label class="form-label small fw-medium">วางข้อมูลที่คัดลอกจาก Google Sheets / Excel (รองรับ Tab หรือ Comma)</label>
+                        <textarea class="form-control rounded-3 font-monospace small" id="pasteDataInput" rows="5" placeholder="เดือน	สาขา	ยอดขาย&#10;ม.ค.	กรุงเทพฯ	150000&#10;ก.พ.	เชียงใหม่	120000"></textarea>
+                      </div>
+                      <div class="col-12 text-end">
+                        <button type="button" class="btn btn-primary rounded-3 px-4" onclick="handlePasteImport()">
+                          <i class="bi bi-plus-circle me-1"></i>นำเข้าข้อมูลที่วาง
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Tab 3: Public Google Sheets URL -->
+                  <div class="tab-pane fade" id="imp-gsheet">
+                    <div class="row g-3 align-items-end">
+                      <div class="col-md-3">
+                        <label class="form-label small fw-medium">ตั้งชื่อชุดข้อมูล</label>
+                        <input type="text" class="form-control rounded-3" id="gsheetDatasetName" placeholder="เช่น ข้อมูลจากชีตออนไลน์">
+                      </div>
+                      <div class="col-md-6">
+                        <label class="form-label small fw-medium">ลิงก์ Google Sheets (ต้องแชร์สิทธิ์เป็น "ทุกคนที่มีลิงก์ดูได้")</label>
+                        <input type="url" class="form-control rounded-3" id="gsheetUrlInput" placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit#gid=0">
+                      </div>
+                      <div class="col-md-3 d-grid">
+                        <button type="button" class="btn btn-success rounded-3" onclick="handleGoogleSheetUrlImport()">
+                          <i class="bi bi-download me-1"></i>ดึงข้อมูล CSV
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Explorer Data Table & Numeric Stats -->
+          <div class="modern-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h6 class="fw-bold mb-0"><i class="bi bi-table text-primary me-2"></i>สำรวจข้อมูล:</h6>
+                <select class="form-select form-select-sm w-auto rounded-3" id="explorerDatasetSelect" onchange="renderExplorerTable()"></select>
+                <span class="badge bg-light text-dark border" id="explorerShapeBadge">0 แถว × 0 คอลัมน์</span>
+              </div>
+              <div class="d-flex gap-2 align-items-center flex-wrap">
+                <input type="text" class="form-control form-control-sm rounded-pill px-3" style="width: 220px;" id="explorerSearchInput" placeholder="ค้นหาในตาราง..." oninput="renderExplorerTable()">
+                <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="sendExplorerDatasetToDashboard()">
+                  <i class="bi bi-stars me-1"></i>วิเคราะห์ชุดข้อมูลนี้
+                </button>
+              </div>
+            </div>
+
+            <!-- Numeric Column Stats -->
+            <div class="row g-2 mb-3" id="explorerStatsRow"></div>
+
+            <!-- Data Table -->
+            <div class="table-responsive border rounded-3" style="max-height: 440px;">
+              <table class="table table-sm table-hover table-striped align-middle mb-0 small" id="explorerTable"></table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 3: ประวัติการวิเคราะห์ (Analysis Logs) -->
+        <!-- ============================================================ -->
+        <section id="view-logs" class="spa-view d-none">
+          <div class="modern-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-clock-history text-primary me-2"></i>ประวัติการวิเคราะห์ทั้งหมด (localStorage)</h6>
+                <div class="small text-muted">คลิก "ดูผลลัพธ์" เพื่อโหลด KPIs กราฟ และบทสรุปเดิมกลับมาแสดงในหน้า Dashboard</div>
+              </div>
+              <div class="d-flex gap-2">
+                <button class="btn btn-outline-success btn-sm rounded-3" onclick="exportLogsToCsv()">
+                  <i class="bi bi-download me-1"></i>ส่งออก CSV
+                </button>
+                <button class="btn btn-outline-danger btn-sm rounded-3" onclick="clearAllLogs()">
+                  <i class="bi bi-trash me-1"></i>ล้างประวัติ
+                </button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th style="width: 140px;">รหัส / วัน-เวลา</th>
+                    <th style="width: 160px;">ชื่อชุดข้อมูล</th>
+                    <th style="width: 22%;">โจทย์การวิเคราะห์</th>
+                    <th>สรุปประเด็นหลัก</th>
+                    <th style="width: 110px;" class="text-center">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 4: ตั้งค่า & เชื่อมต่อ (Settings) -->
+        <!-- ============================================================ -->
+        <section id="view-settings" class="spa-view d-none">
+          <div class="row g-4">
+            <div class="col-lg-8">
+              <div class="modern-card p-4">
+                <h6 class="fw-bold mb-3"><i class="bi bi-sliders text-primary me-2"></i>ตั้งค่าการเชื่อมต่อ Gemini API & Google Apps Script</h6>
+                <form onsubmit="saveAppSettings(event)">
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">โมเดล Gemini (GEMINI_MODEL)</label>
+                    <select class="form-select rounded-3" id="settingModel">
+                      <option value="gemini-3-flash-preview">gemini-3-flash-preview (แนะนำ: รวดเร็ว แม่นยำ รองรับ JSON Schema)</option>
+                      <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+                      <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+                    </select>
+                  </div>
+
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Custom Gemini API Key (ทางเลือก — เก็บใน localStorage ของเบราว์เซอร์คุณเท่านั้น)</label>
+                    <div class="input-group">
+                      <input type="password" class="form-control rounded-start-3" id="settingApiKey" placeholder="เว้นว่างไว้เพื่อใช้คีย์เริ่มต้นของระบบ หรือวาง AIza... ของคุณเอง">
+                      <button class="btn btn-outline-secondary" type="button" onclick="toggleApiKeyVisibility()">
+                        <i class="bi bi-eye" id="eyeIcon"></i>
+                      </button>
+                    </div>
+                    <div class="form-text">ขอรับฟรีได้ที่ Google AI Studio หากเว้นว่างไว้ ระบบจะใช้คีย์สภาพแวดล้อมอัตโนมัติ หรือสลับไปใช้ระบบคำนวณสถิติในเบราว์เซอร์หาก API ไม่พร้อมใช้งาน</div>
+                  </div>
+
+                  <div class="mb-4">
+                    <label class="form-label small fw-semibold">Google Apps Script Web App URL (ทางเลือก — สำหรับเชื่อมต่อกับ Backend Code.gs เดิม)</label>
+                    <input type="url" class="form-control rounded-3" id="settingGasUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+                    <div class="form-text">ใช้สำหรับเก็บลิงก์ Web App จากระบบ Google Apps Script ของคุณเพื่อเปิดใช้งานร่วมกัน</div>
+                  </div>
+
+                  <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary rounded-3 px-4">
+                      <i class="bi bi-save me-1"></i>บันทึกการตั้งค่า
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary rounded-3" onclick="resetSettings()">
+                      คืนค่าเริ่มต้น
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <div class="col-lg-4">
+              <div class="modern-card p-4 bg-primary-subtle border-0">
+                <h6 class="fw-bold text-primary mb-2"><i class="bi bi-shield-check me-2"></i>ความปลอดภัย & การทำงาน</h6>
+                <ul class="small text-dark ps-3 mb-0" style="line-height: 1.7;">
+                  <li>ข้อมูลที่นำเข้าและประวัติการวิเคราะห์ถูกจัดเก็บใน <code>localStorage</code> บนเครื่องของคุณ</li>
+                  <li>รองรับ <strong>Structured JSON Outputs</strong> จาก Gemini API เพื่อสร้างกราฟและ KPI อย่างแม่นยำ</li>
+                  <li>มี <strong>Smart Local Fallback Engine</strong> ช่วยคำนวณสถิติและสร้างกราฟอัตโนมัติในเบราว์เซอร์ทันทีแม้ไม่มี API Key</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 5: งบประมาณ & พัสดุ (Executive Budget & Procurement Report) -->
+        <!-- ============================================================ -->
+        <section id="view-budget" class="spa-view d-none">
+          <div class="modern-card p-3 mb-4 no-print">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+              <ul class="nav nav-pills gap-2">
+                <li class="nav-item">
+                  <button type="button" class="nav-link active rounded-pill btn-sm px-3" id="bgtTab-budget" onclick="bgtSwitchTab('budget')">
+                    <i class="bi bi-cash-stack me-1"></i>งบประมาณที่ได้รับจัดสรร
+                  </button>
+                </li>
+                <li class="nav-item">
+                  <button type="button" class="nav-link rounded-pill btn-sm px-3" id="bgtTab-assets" onclick="bgtSwitchTab('assets')">
+                    <i class="bi bi-box-seam me-1"></i>พัสดุ / ครุภัณฑ์ของราชการ
+                  </button>
+                </li>
+              </ul>
+              <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="bgtOpenImport()">
+                  <i class="bi bi-cloud-upload me-1"></i>นำเข้าข้อมูล (Excel / CSV)
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" onclick="bgtOpenSettings()">
+                  <i class="bi bi-gear me-1"></i>ตั้งค่ารายงาน
+                </button>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="bgtAiBtn" onclick="bgtGenerateAiSummary()">
+                  <i class="bi bi-stars me-1"></i>AI สรุปสำหรับผู้บริหาร
+                </button>
+                <button type="button" class="btn btn-success btn-sm rounded-pill px-3" onclick="bgtOpenTv()" title="แสดงเป็นสไลด์ 1920×1080 สำหรับจอทีวี / ดาวน์โหลดภาพ PNG">
+                  <i class="bi bi-tv me-1"></i>จอทีวี 16:9 / ส่งออกภาพ
+                </button>
+                <button type="button" class="btn btn-dark btn-sm rounded-pill px-3" onclick="window.print()">
+                  <i class="bi bi-printer me-1"></i>พิมพ์รายงาน / PDF
+                </button>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap align-items-end gap-3 mt-3 pt-3 border-top" id="bgtFilters"></div>
+          </div>
+
+          <div id="bgtReport" class="budget-report"></div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- Budget module: Import dialog -->
+  <!-- ============================================================== -->
+  <div class="modal fade" id="bgtImportModal" tabindex="-1" aria-labelledby="bgtImportTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content rounded-4">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="bgtImportTitle"><i class="bi bi-cloud-upload text-primary me-2"></i>นำเข้าข้อมูลงบประมาณ / พัสดุ</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="bgtImpType">ประเภทข้อมูล</label>
+              <select class="form-select rounded-3" id="bgtImpType" onchange="bgtResetMapping()">
+                <option value="budget">งบประมาณที่ได้รับจัดสรร / ผลการเบิกจ่าย</option>
+                <option value="assets">ทะเบียนพัสดุ / ครุภัณฑ์ของราชการ</option>
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="bgtImpBy">หน่วยงานที่นำเข้าข้อมูล</label>
+              <input class="form-control rounded-3" id="bgtImpBy" list="bgtImporterList" value="งานพัสดุประจำวิทยาลัย">
+              <datalist id="bgtImporterList">
+                <option value="งานพัสดุประจำวิทยาลัย">
+                <option value="งานการเงิน">
+                <option value="งานบัญชี">
+                <option value="งานวางแผนและงบประมาณ">
+                <option value="ฝ่ายบริหารทรัพยากร">
+              </datalist>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="bgtImpName">ชื่อชุดข้อมูล</label>
+              <input class="form-control rounded-3" id="bgtImpName" placeholder="เช่น งบลงทุน ปีงบประมาณ 2570">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="bgtImpFile">อัปโหลดไฟล์ Excel (.xlsx) หรือ CSV</label>
+              <input type="file" class="form-control rounded-3" id="bgtImpFile" accept=".xlsx,.xlsm,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="bgtResetMapping()">
+              <div class="form-text">รองรับไฟล์รายงานแบบแบ่งหมวด (เช่น รายงานงบลงทุน ที่มีหัวตาราง 2 แถวและแถวรวมหมวด) — ระบบอ่านให้อัตโนมัติ</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="bgtImpExisting">หรือเลือกชุดข้อมูลที่นำเข้าไว้ในระบบแล้ว</label>
+              <select id="bgtImpExisting" class="form-select rounded-3" onchange="bgtResetMapping()"></select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="bgtImpPaste">หรือวางข้อมูลที่คัดลอกจาก Excel / Google Sheets</label>
+              <textarea id="bgtImpPaste" rows="3" class="form-control font-monospace small rounded-3" placeholder="คัดลอกตารางทั้งหมดรวมหัวตาราง แล้ววางที่นี่" oninput="bgtResetMapping()"></textarea>
+            </div>
+            <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2">
+              <div class="small text-muted">
+                <i class="bi bi-filetype-csv me-1"></i>ดาวน์โหลดแม่แบบ:
+                <a href="#" onclick="bgtDownloadTemplate('budget'); return false;">แม่แบบงบประมาณ</a> •
+                <a href="#" onclick="bgtDownloadTemplate('assets'); return false;">แม่แบบทะเบียนครุภัณฑ์</a>
+              </div>
+              <button type="button" class="btn btn-outline-primary rounded-3" onclick="bgtReadSource()">
+                <i class="bi bi-magic me-1"></i>อ่านข้อมูลและตรวจสอบ
+              </button>
+            </div>
+          </div>
+          <div id="bgtMappingArea" class="d-none mt-4 pt-3 border-top"></div>
+        </div>
+        <div class="modal-footer">
+          <div class="me-auto d-flex flex-wrap gap-3 small">
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="bgtImpMode" id="bgtImpReplace" value="replace" checked>
+              <label class="form-check-label" for="bgtImpReplace">แทนที่ข้อมูลเดิม</label>
+            </div>
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="bgtImpMode" id="bgtImpAppend" value="append">
+              <label class="form-check-label" for="bgtImpAppend">เพิ่มต่อจากข้อมูลเดิม</label>
+            </div>
+          </div>
+          <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="button" class="btn btn-primary rounded-3 px-4" id="bgtImpConfirm" onclick="bgtConfirmImport()" disabled>
+            <i class="bi bi-check2-circle me-1"></i>นำเข้าและสร้างรายงาน
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- Budget module: Report settings dialog -->
+  <!-- ============================================================== -->
+  <div class="modal fade" id="bgtSettingsModal" tabindex="-1" aria-labelledby="bgtSettingsTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <form class="modal-content rounded-4" onsubmit="bgtSaveSettings(event)">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="bgtSettingsTitle"><i class="bi bi-gear text-primary me-2"></i>ตั้งค่ารายงานงบประมาณ & พัสดุ</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="ปิด"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="bgtSetOrg">ชื่อสถานศึกษา / หน่วยงาน</label>
+              <input class="form-control rounded-3" id="bgtSetOrg">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold" for="bgtSetParent">สังกัด</label>
+              <input class="form-control rounded-3" id="bgtSetParent">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold" for="bgtSetReporter">ผู้จัดทำรายงาน (แสดงบนหัวรายงานและช่องลงชื่อ)</label>
+              <input class="form-control rounded-3" id="bgtSetReporter">
+            </div>
+
+            <div class="col-12">
+              <div class="fw-semibold small mb-1">เป้าหมายการเบิกจ่ายสะสม (ร้อยละ) ณ สิ้นไตรมาส</div>
+              <div class="form-text mt-0 mb-2"><i class="bi bi-info-circle me-1"></i>ค่าเริ่มต้นเป็นตัวอย่าง — โปรดแก้ให้ตรงกับมาตรการเร่งรัดการเบิกจ่ายของปีงบประมาณนั้น</div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle small mb-0">
+                  <thead class="table-light"><tr><th></th><th class="text-center">ไตรมาส 1</th><th class="text-center">ไตรมาส 2</th><th class="text-center">ไตรมาส 3</th><th class="text-center">ไตรมาส 4</th></tr></thead>
+                  <tbody>
+                    <tr>
+                      <td class="fw-medium">ภาพรวม</td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetT1" aria-label="เป้าหมายภาพรวม ไตรมาส 1"></td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetT2" aria-label="เป้าหมายภาพรวม ไตรมาส 2"></td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetT3" aria-label="เป้าหมายภาพรวม ไตรมาส 3"></td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetT4" aria-label="เป้าหมายภาพรวม ไตรมาส 4"></td>
+                    </tr>
+                    <tr>
+                      <td class="fw-medium">งบลงทุน</td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetI1" aria-label="เป้าหมายงบลงทุน ไตรมาส 1"></td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetI2" aria-label="เป้าหมายงบลงทุน ไตรมาส 2"></td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetI3" aria-label="เป้าหมายงบลงทุน ไตรมาส 3"></td>
+                      <td><input type="number" step="0.1" min="0" max="100" class="form-control form-control-sm text-center" id="bgtSetI4" aria-label="เป้าหมายงบลงทุน ไตรมาส 4"></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="bgtSetMargin">เกณฑ์ "ใกล้เป้าหมาย" (จุดร้อยละ)</label>
+              <input type="number" step="0.5" min="0" class="form-control rounded-3" id="bgtSetMargin">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="bgtSetSalvage">ราคาซากครุภัณฑ์ (บาท/หน่วย)</label>
+              <input type="number" step="1" min="0" class="form-control rounded-3" id="bgtSetSalvage">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold" for="bgtSetLife">อายุการใช้งานเริ่มต้น (ปี)</label>
+              <input type="number" step="1" min="1" class="form-control rounded-3" id="bgtSetLife">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-danger rounded-3 me-auto" onclick="bgtResetSample()">
+            <i class="bi bi-arrow-counterclockwise me-1"></i>คืนค่าข้อมูลตัวอย่าง
+          </button>
+          <button type="button" class="btn btn-light rounded-3" data-bs-dismiss="modal">ยกเลิก</button>
+          <button type="submit" class="btn btn-primary rounded-3 px-4"><i class="bi bi-save me-1"></i>บันทึก</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================================================== -->
+  <!-- Budget module: TV / 16:9 slide viewer & PNG export -->
+  <!-- ============================================================== -->
+  <div id="tvOverlay" class="tv-overlay d-none no-print" role="dialog" aria-modal="true" aria-label="โหมดจอทีวี 16:9">
+    <div class="tv-toolbar">
+      <div class="tv-toolbar-group">
+        <span class="tv-brand"><i class="bi bi-tv"></i> โหมดจอทีวี 16:9</span>
+        <span class="tv-page" id="tvPageLabel"></span>
+      </div>
+      <div class="tv-toolbar-group">
+        <button type="button" class="tv-btn" onclick="bgtTvStep(-1)" id="tvPrevBtn" aria-label="หน้าก่อนหน้า"><i class="bi bi-chevron-left"></i></button>
+        <div class="tv-dots" id="tvDots"></div>
+        <button type="button" class="tv-btn" onclick="bgtTvStep(1)" id="tvNextBtn" aria-label="หน้าถัดไป"><i class="bi bi-chevron-right"></i></button>
+      </div>
+      <div class="tv-toolbar-group">
+        <button type="button" class="tv-btn" id="tvAutoBtn" onclick="bgtTvAuto()"><i class="bi bi-play-fill"></i><span>เล่นวน 15 วิ</span></button>
+        <button type="button" class="tv-btn" id="tvThemeBtn" onclick="bgtTvTheme()"><i class="bi bi-sun"></i><span>ธีมสว่าง</span></button>
+        <button type="button" class="tv-btn" onclick="bgtTvFullscreen()"><i class="bi bi-arrows-fullscreen"></i><span>เต็มจอ</span></button>
+        <button type="button" class="tv-btn tv-btn-primary" onclick="bgtTvDownload()"><i class="bi bi-image"></i><span>ดาวน์โหลด PNG</span></button>
+        <button type="button" class="tv-btn tv-btn-primary" onclick="bgtTvDownloadAll()"><i class="bi bi-images"></i><span>ทุกหน้า</span></button>
+        <button type="button" class="tv-btn" onclick="bgtTvClose()" aria-label="ปิด"><i class="bi bi-x-lg"></i></button>
+      </div>
+    </div>
+    <div class="tv-viewport" id="tvViewport">
+      <div class="tv-stage-wrap" id="tvStageWrap">
+        <div id="tvSlide" class="tv-slide tv-dark"></div>
+      </div>
+    </div>
+    <div class="tv-busy-msg"><span class="spinner-border spinner-border-sm me-2"></span>กำลังสร้างภาพ 1920×1080…</div>
+  </div>
+
+  <!-- App Update Banner (PWA) -->
+  <div id="updateBanner" class="update-banner d-none no-print">
+    <span><i class="bi bi-arrow-repeat me-1"></i>มีเวอร์ชันใหม่ของแอป</span>
+    <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" onclick="applyUpdate()">อัปเดตเลย</button>
+  </div>
+
+  <!-- Libraries & App -->
+  <script src="vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script src="vendor/chart.js/chart.umd.js"></script>
+  <script src="vendor/sweetalert2/sweetalert2.all.min.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/budget.js"></script>
+  <script src="js/budget-tv.js"></script>
+  <script src="js/pwa.js"></script>
+
+  <!-- ✨ v1.3.0 Enhancements -->
+  <!-- Dark Mode & Theme System -->
+  <script src="js/dark-mode.js" defer></script>
+
+  <!-- Advanced Statistics & Anomaly Detection -->
+  <script src="js/statistics.js" defer></script>
+
+  <!-- Enhanced Dashboard Layout (4 Corners + Customization) -->
+  <script src="js/dashboard-layout-enhanced.js" defer></script>
+
+  <!-- Dashboard Editor (Edit Title & Logo) -->
+  <script src="js/dashboard-editor.js" defer></script>
+</body>
+</html>
