@@ -176,7 +176,17 @@ const ThemeManager = {
   }
 };
 
-// Initialize on document ready
-document.addEventListener('DOMContentLoaded', () => {
+// Make ThemeManager globally accessible
+window.ThemeManager = ThemeManager;
+
+// Initialize on document ready (or immediately if already loaded)
+console.log('[dark-mode] Script loaded, readyState:', document.readyState);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    console.log('[dark-mode] DOMContentLoaded event fired');
+    ThemeManager.init();
+  });
+} else {
+  console.log('[dark-mode] Document already loaded, initializing now');
   ThemeManager.init();
-});
+}

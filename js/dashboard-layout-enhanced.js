@@ -15,7 +15,7 @@ const DashboardLayout = {
    */
   init() {
     this.createDashboardStructure();
-    this.setupCustomizationMenu();
+    this.setupCustomizationEvents();
     this.attachEventListeners();
     this.loadCustomization();
   },
@@ -534,10 +534,15 @@ const DashboardLayout = {
     this.setFontSize(fontSize);
     this.setContentWidth(contentWidth);
 
-    // Update UI
-    document.getElementById('compactMode').checked = compactMode;
-    document.getElementById('fontSize' + fontSize.charAt(0).toUpperCase() + fontSize.slice(1)).checked = true;
-    document.getElementById('width' + contentWidth.charAt(0).toUpperCase() + contentWidth.slice(1)).checked = true;
+    // Update UI (with null checks)
+    const compactCheck = document.getElementById('compactMode');
+    if (compactCheck) compactCheck.checked = compactMode;
+
+    const fontSizeEl = document.getElementById('fontSize' + fontSize.charAt(0).toUpperCase() + fontSize.slice(1));
+    if (fontSizeEl) fontSizeEl.checked = true;
+
+    const widthEl = document.getElementById('width' + contentWidth.charAt(0).toUpperCase() + contentWidth.slice(1));
+    if (widthEl) widthEl.checked = true;
   },
 
   /**
@@ -552,7 +557,14 @@ const DashboardLayout = {
   }
 };
 
-// Initialize on document ready
-document.addEventListener('DOMContentLoaded', () => {
+// Make DashboardLayout globally accessible
+window.DashboardLayout = DashboardLayout;
+
+// Initialize on document ready (or immediately if already loaded)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    DashboardLayout.init();
+  });
+} else {
   DashboardLayout.init();
-});
+}

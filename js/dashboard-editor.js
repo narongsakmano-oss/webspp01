@@ -505,7 +505,14 @@ const DashboardEditor = {
   }
 };
 
-// Initialize on document ready
-document.addEventListener('DOMContentLoaded', () => {
+// Make DashboardEditor globally accessible
+window.DashboardEditor = DashboardEditor;
+
+// Initialize on document ready (or immediately if already loaded)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    DashboardEditor.init();
+  });
+} else {
   DashboardEditor.init();
-});
+}

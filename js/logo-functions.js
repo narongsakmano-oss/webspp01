@@ -396,7 +396,14 @@ const LogoFunctions = {
   }
 };
 
-// Initialize on document ready
-document.addEventListener('DOMContentLoaded', () => {
+// Make LogoFunctions globally accessible
+window.LogoFunctions = LogoFunctions;
+
+// Initialize on document ready (or immediately if already loaded)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    LogoFunctions.init();
+  });
+} else {
   LogoFunctions.init();
-});
+}
