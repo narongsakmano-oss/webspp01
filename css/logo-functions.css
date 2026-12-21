@@ -1,0 +1,280 @@
+/* ===================================================================== */
+/* Logo Function Buttons - Styling */
+/* ===================================================================== */
+
+.logo-functions-menu {
+  position: relative;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+}
+
+/* Logo Function Toggle Button */
+.logo-function-toggle {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--primary-color);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  font-size: 1rem;
+}
+
+.logo-function-toggle:hover {
+  background: var(--primary-hover);
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+}
+
+.logo-function-toggle:active {
+  transform: scale(0.95);
+}
+
+/* Show toggle on hover of logo box */
+.corner-logo-box:hover .logo-function-toggle {
+  opacity: 1;
+}
+
+/* Mobile: always show */
+@media (max-width: 768px) {
+  .logo-function-toggle {
+    opacity: 1;
+  }
+}
+
+/* Logo Functions Dropdown */
+.logo-functions-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  margin-top: 10px;
+  padding: 12px;
+  min-width: 300px;
+  max-width: 400px;
+  display: none;
+  z-index: 1000;
+  animation: slideDown 0.3s ease;
+}
+
+.logo-functions-dropdown.show {
+  display: block;
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-10px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Functions Grid */
+.functions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Function Button */
+.function-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.function-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.function-btn:active {
+  transform: translateY(0);
+}
+
+.function-btn i {
+  font-size: 1.1rem;
+}
+
+.function-btn span {
+  display: block;
+  text-align: center;
+  word-break: break-word;
+}
+
+/* Functions Footer */
+.functions-footer {
+  display: flex;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.functions-customize-btn,
+.functions-reset-btn {
+  flex: 1;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.functions-customize-btn:hover {
+  background: var(--primary-soft);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+.functions-reset-btn:hover {
+  background: #fee2e2;
+  color: #ef4444;
+  border-color: #ef4444;
+}
+
+/* Modal Styles */
+.function-item {
+  transition: all 0.2s ease;
+}
+
+.function-item:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* Functions List in Modal */
+.functions-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+/* Dark Mode Support */
+:root.dark-theme .logo-function-toggle {
+  background: var(--primary-color);
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+:root.dark-theme .logo-function-toggle:hover {
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+}
+
+:root.dark-theme .logo-functions-dropdown {
+  background: var(--surface);
+  border-color: var(--border-color);
+}
+
+:root.dark-theme .functions-footer {
+  border-top-color: var(--border-color);
+}
+
+:root.dark-theme .functions-customize-btn,
+:root.dark-theme .functions-reset-btn {
+  border-color: var(--border-color);
+  color: var(--text-muted);
+}
+
+:root.dark-theme .functions-customize-btn:hover {
+  background: var(--primary-soft);
+  color: var(--primary-color);
+  border-color: var(--primary-color);
+}
+
+:root.dark-theme .function-btn {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .logo-functions-dropdown {
+    min-width: 250px;
+  }
+
+  .functions-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .logo-functions-dropdown {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    min-width: 90vw;
+    max-width: 400px;
+  }
+
+  .functions-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .function-btn {
+    padding: 14px 10px;
+  }
+}
+
+/* Accessibility */
+.logo-function-toggle:focus,
+.function-btn:focus,
+.functions-customize-btn:focus,
+.functions-reset-btn:focus {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
+}
+
+/* Print Styles */
+@media print {
+  .logo-functions-menu,
+  .logo-functions-dropdown {
+    display: none !important;
+  }
+}
+
+/* Animation for showing/hiding dropdown */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.logo-functions-dropdown.show {
+  animation: fadeIn 0.2s ease;
+}
